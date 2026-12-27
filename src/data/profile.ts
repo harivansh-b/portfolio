@@ -201,24 +201,17 @@ export const leadership: Club[] = [
   { org: 'IEEE CIS SSN', name: 'IEEE Computational Intelligence Society, SSN', badge: 'CIS', logo: '/logos/clubs/ieee-cis.png', wide: true, roles: [{ title: 'Student Placement & Alumni Representative Executive', start: '2026-07' }] },
 ]
 
-export type CodingProfile = {
-  name: string; url: string; logoSrc?: string; icon?: string; value: string; rank: string; note?: string; bar?: number
-  stats?: { label: string; value: string }[]; badges?: { name: string; stars: number }[]
-}
+/* Numbers, activity and rating history come from src/data/profile-stats.json (`npm run stats`) and /api/profiles; `id` links the two. */
+export type CodingProfile = { id: string; name: string; handle: string; url: string; logoSrc?: string; icon?: string }
 
 export const cp: CodingProfile[] = [
-  { name: 'LeetCode', logoSrc: '/logos/leetcode.png', url: 'https://leetcode.com/u/harivansh_b', value: '2147', rank: 'Guardian', note: 'Guardian badge: top 5% of LeetCode contest ratings.', bar: 2147 / 2400 },
-  { name: 'Codeforces', logoSrc: '/logos/codeforces.png', url: 'https://codeforces.com/profile/harivansh_b', value: '1513', rank: 'Specialist', note: 'Specialist tier (1400–1599) in rated Codeforces rounds.', bar: 1513 / 2400 },
-  { name: 'CodeChef', logoSrc: '/logos/codechef.ico', url: 'https://www.codechef.com/users/harivansh_b_6', value: '1666', rank: '3 Star', note: '3★ tier (1600–1799) in rated CodeChef contests.', bar: 1666 / 2400 },
-  { name: 'AtCoder', logoSrc: '/logos/atcoder.png', url: 'https://atcoder.jp/users/harivansh_b', value: '1226', rank: 'Cyan', note: 'Cyan tier (1200–1599) in rated AtCoder contests.', bar: 1226 / 2400 },
-  {
-    name: 'GeeksforGeeks', icon: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/profile/harivansh_b', value: '158', rank: 'Problems solved',
-    stats: [{ label: 'Coding score', value: '447' }, { label: 'Institute rank', value: '#7' }, { label: 'Longest POTD streak', value: '13 days' }],
-  },
-  {
-    name: 'HackerRank', icon: 'HackerRank', url: 'https://www.hackerrank.com/profile/harivansh_b', value: '2', rank: 'Gold (5★) badges',
-    badges: [{ name: 'Java', stars: 5 }, { name: 'Python', stars: 5 }, { name: 'Problem Solving', stars: 4 }, { name: 'C', stars: 4 }],
-  },
+  { id: 'github', name: 'GitHub', handle: 'harivansh-b', icon: 'GitHub', url: 'https://github.com/harivansh-b' },
+  { id: 'leetcode', name: 'LeetCode', handle: 'harivansh_b', logoSrc: '/logos/leetcode.png', url: 'https://leetcode.com/u/harivansh_b' },
+  { id: 'codeforces', name: 'Codeforces', handle: 'harivansh_b', logoSrc: '/logos/codeforces.png', url: 'https://codeforces.com/profile/harivansh_b' },
+  { id: 'codechef', name: 'CodeChef', handle: 'harivansh_b_6', logoSrc: '/logos/codechef.ico', url: 'https://www.codechef.com/users/harivansh_b_6' },
+  { id: 'atcoder', name: 'AtCoder', handle: 'harivansh_b', logoSrc: '/logos/atcoder.png', url: 'https://atcoder.jp/users/harivansh_b' },
+  { id: 'geeksforgeeks', name: 'GeeksforGeeks', handle: 'harivansh_b', icon: 'GeeksforGeeks', url: 'https://www.geeksforgeeks.org/profile/harivansh_b' },
+  { id: 'hackerrank', name: 'HackerRank', handle: 'harivansh_b', icon: 'HackerRank', url: 'https://www.hackerrank.com/profile/harivansh_b' },
 ]
 
 export type Education = { institution: string; logo?: string; place: string; program: string; score: string; period: string; note?: string }
