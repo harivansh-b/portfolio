@@ -439,14 +439,15 @@ export default function App() {
               <div className="panel wide">
                 <Tag i={6}>CONSTELLATION · TECH STACK</Tag>
                 <h2 className="reveal">Every system <i>is connected.</i></h2>
-                <div className="grid-3" data-stagger>
+                <p className="lede reveal">The languages, frameworks and tools I build with.</p>
+                <dl className="stack-rows" data-stagger>
                   {skillGroups.map(g => (
-                    <div className="card skill" key={g.name}>
-                      <span className="card-kicker">{g.name}</span>
-                      <ul>{g.items.map(s => <li key={s}><TechIcon name={s} size={18} />{s}</li>)}</ul>
+                    <div key={g.name}>
+                      <dt>{g.name}</dt>
+                      <dd>{g.items.map(s => <span key={s}><TechIcon name={s} size={18} />{s}</span>)}</dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
             </section>
 
