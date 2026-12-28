@@ -97,8 +97,17 @@ export default function App() {
   const dest = light ? DEST.light : DEST.dark
 
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark'
+    const root = document.documentElement, theme = light ? 'light' : 'dark'
+    let done = 0
+    if (root.dataset.theme !== theme) {
+      /* The colour tokens themselves animate (see styles.css). Pause per-element transitions meanwhile, or each would chase the moving colours. */
+      root.classList.add('theming')
+      done = window.setTimeout(() => root.classList.remove('theming'), 1300)
+      root.dataset.theme = theme
+    }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f3ebe1' : '#02040c')
     try { localStorage.setItem('hb-theme', light ? 'light' : 'dark') } catch { /* storage unavailable */ }
+    return () => clearTimeout(done)
   }, [light])
 
   /* ── scroll engine: ScrollSmoother → section float → WebGL journey + HUD ── */
@@ -279,7 +288,7 @@ export default function App() {
           <button className="route-toggle" onClick={() => { beep(620); track('Theme switched', { to: light ? 'Moon' : 'Sun' }); setLight(l => !l) }} aria-label={light ? 'Switch to dark mode: fly to the Moon' : 'Switch to light mode: fly to the Sun'}>
             <span className="route-earth" />
             <span className="route-line"><i /></span>
-            {light ? <Sun size={14} /> : <Moon size={14} />}
+            <span className="route-dest" key={dest.name}>{light ? <Sun size={14} /> : <Moon size={14} />}</span>
             <span>{dest.name}</span>
           </button>
           <button className="icon-btn" onClick={toggleSound} aria-label={sound ? 'Disable sound' : 'Enable sound'}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>

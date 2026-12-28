@@ -1,3 +1,37 @@
+/* ── animatable colour tokens: registering them lets a theme switch cross-fade the tokens themselves,
+   so every surface changes in step with the 3D sky (THEME_SECONDS in JourneyScene.ts). ── */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --ink-2 { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --muted { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --accent-ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --warm { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --ok { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --panel { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --card { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --card-hover { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --line { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --line-strong { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --shadow-c { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --vig { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --logo-orbit { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --logo-planet { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-ink { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-ink2 { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-dim { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-cyan { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-gold { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-green { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-red { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-orange { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-violet { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-btn { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-frame { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-sky { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-card { syntax: '<color>'; inherits: true; initial-value: #808080; }
+@property --j-veil { syntax: '<color>'; inherits: true; initial-value: #808080; }
+html.theming *:not(canvas), html.theming *::before, html.theming *::after { transition: none !important; }
 
 /* ── tokens ─────────────────────────────────────── */
 :root {
@@ -15,8 +49,30 @@
   --card-hover: rgba(22, 34, 70, .7);
   --line: rgba(160, 200, 255, .16);
   --line-strong: rgba(160, 210, 255, .38);
-  --shadow: 0 30px 80px rgba(0, 0, 0, .45);
-  --vignette: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 2, 10, .55) 100%);
+  --shadow-c: rgba(0, 0, 0, .45);
+  --shadow: 0 30px 80px var(--shadow-c);
+  --vig: rgba(0, 2, 10, .55);
+  --vignette: radial-gradient(ellipse at 50% 50%, transparent 57%, var(--vig) 100%);
+  --logo-orbit: #8fe3ff;
+  --logo-planet: #ffb35c;
+  /* Space Jam */
+  --j-ink: #eaf2ff;
+  --j-ink2: #b6c3de;
+  --j-dim: #7f8db0;
+  --j-cyan: #8fe3ff;
+  --j-gold: #ffd166;
+  --j-green: #9cf1b3;
+  --j-red: #ff6b8b;
+  --j-orange: #ff9f43;
+  --j-violet: #a493ff;
+  --j-btn: #04121c;
+  --j-frame: #050a1c;
+  --j-sky: #030719;
+  --j-card: #0d1838;
+  --j-veil: #040920;
+  transition: --bg, --ink, --ink-2, --muted, --accent, --accent-ink, --warm, --ok, --panel, --card, --card-hover, --line, --line-strong, --shadow-c, --vig, --logo-orbit, --logo-planet, --j-ink, --j-ink2, --j-dim, --j-cyan, --j-gold, --j-green, --j-red, --j-orange, --j-violet, --j-btn, --j-frame, --j-sky, --j-card, --j-veil;
+  transition-duration: 1.2s;
+  transition-timing-function: cubic-bezier(.37, 0, .63, 1);
   --mono: 'DM Mono', ui-monospace, monospace;
   --serif: 'Instrument Serif', Georgia, serif;
   --sans: 'Space Grotesk', system-ui, sans-serif;
@@ -38,13 +94,29 @@
   --card-hover: rgba(255, 255, 255, .92);
   --line: rgba(70, 45, 20, .13);
   --line-strong: rgba(194, 65, 12, .4);
-  --shadow: 0 30px 70px rgba(90, 50, 20, .14);
-  --vignette: radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(255, 236, 214, .5) 100%);
+  --shadow-c: rgba(90, 50, 20, .14);
+  --vig: rgba(255, 236, 214, .5);
+  --logo-orbit: #c2410c;
+  --logo-planet: #2563eb;
+  --j-ink: #241a12;
+  --j-ink2: #5a4a3c;
+  --j-dim: #86715d;
+  --j-cyan: #1d4ed8;
+  --j-gold: #a16207;
+  --j-green: #15803d;
+  --j-red: #dc2626;
+  --j-orange: #c2410c;
+  --j-violet: #6d28d9;
+  --j-btn: #ffffff;
+  --j-frame: #fff6e9;
+  --j-sky: #ffe9cf;
+  --j-card: #fffaf2;
+  --j-veil: #ffeed8;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: color .6s, background .6s; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 html.modal-open, html.modal-open body { overflow: hidden; }
 button, a, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
@@ -67,19 +139,20 @@ h1, h2, h3, p { margin: 0; }
 .brand svg { flex: none; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 35%, transparent)); transition: transform .4s; }
 .brand:hover svg { transform: rotate(-12deg) scale(1.06); }
 .brand em { font-style: normal; color: var(--muted); font-size: 10px; margin-left: 8px; font-weight: 400; }
-:root[data-theme='light'] { --logo-orbit: #c2410c; --logo-planet: #2563eb; }
-.topbar nav { margin: 0 auto; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.topbar nav { margin: 0 auto; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
 .topbar nav button { font: 11px var(--mono); letter-spacing: .04em; padding: 7px 10px; border-radius: 999px; color: var(--muted); transition: color .25s, background .25s; }
 .topbar nav button:hover { color: var(--ink); }
 .topbar nav button.active { color: var(--accent-ink); background: var(--accent); }
 .topbar-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.route-toggle { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font: 11px var(--mono); letter-spacing: .1em; transition: border-color .25s; }
+.route-toggle { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font: 11px var(--mono); letter-spacing: .1em; transition: border-color .25s; }
 .route-toggle:hover { border-color: var(--line-strong); }
 .route-earth { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #7cc4ff, #1f6fb5 60%, #2f8a4e); }
 .route-line { position: relative; width: 26px; height: 1px; background: var(--line-strong); overflow: hidden; }
 .route-line i { position: absolute; top: -1px; width: 8px; height: 3px; border-radius: 2px; background: var(--accent); animation: route 1.8s linear infinite; }
+.route-dest { display: grid; animation: dest-in .6s cubic-bezier(.2, .8, .2, 1); }
+@keyframes dest-in { from { transform: rotate(-120deg) scale(.3); opacity: 0; } }
 @keyframes route { from { left: -8px; } to { left: 26px; } }
-.icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color .25s; }
+.icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); transition: border-color .25s; }
 .icon-btn:hover { border-color: var(--line-strong); }
 .menu-btn { display: none; }
 
@@ -594,7 +667,7 @@ table.sr-only { display: block; }
 
 /* ── responsive ─────────────────────────────────── */
 @media (max-width: 1340px) {
-  .topbar nav { position: fixed; top: 72px; left: var(--gutter); right: var(--gutter); flex-direction: column; border-radius: 18px; padding: 8px; display: none; }
+  .topbar nav { position: fixed; top: 72px; left: var(--gutter); right: var(--gutter); flex-direction: column; border-radius: 18px; padding: 8px; display: none; background: color-mix(in srgb, var(--bg) 94%, transparent); }
   .topbar nav.open { display: flex; }
   .topbar nav button { text-align: left; padding: 11px 14px; font-size: 13px; }
   .menu-btn { display: grid; }
