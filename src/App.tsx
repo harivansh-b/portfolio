@@ -251,6 +251,7 @@ export default function App() {
     osc.connect(gain).connect(audio.destination); osc.start(); osc.stop(audio.currentTime + .1)
     osc.onended = () => audio.close()
   }
+  const toggleTheme = () => { beep(620); track('Theme switched', { to: light ? 'Moon' : 'Sun' }); setLight(l => !l) }
   const toggleSound = () => {
     if (sound) { audioRef.current?.pause(); setSound(false); return }
     const audio = audioRef.current ?? new Audio('https://opengameart.org/sites/default/files/magic%20space.mp3')
@@ -285,7 +286,7 @@ export default function App() {
         </span>
         <div className="topbar-actions">
           {visits !== null && <span className="visit-pill" data-tip="Total visitors" aria-label={`${visits.toLocaleString('en-US')} total visitors`}><Eye size={14} /><b>{visits.toLocaleString('en-US')}</b></span>}
-          <button className="route-toggle" onClick={() => { beep(620); track('Theme switched', { to: light ? 'Moon' : 'Sun' }); setLight(l => !l) }} aria-label={light ? 'Switch to dark mode: fly to the Moon' : 'Switch to light mode: fly to the Sun'}>
+          <button className="route-toggle" onClick={toggleTheme} aria-label={light ? 'Switch to dark mode: fly to the Moon' : 'Switch to light mode: fly to the Sun'}>
             <span className="route-earth" />
             <span className="route-line"><i /></span>
             <span className="route-dest" key={dest.name}>{light ? <Sun size={14} /> : <Moon size={14} />}</span>
@@ -573,7 +574,7 @@ export default function App() {
 
       <Tooltip />
       <SpaceCursor light={light} />
-      {game && <Suspense fallback={null}><SpaceJam onClose={() => setGame(false)} beep={beep} /></Suspense>}
+      {game && <Suspense fallback={null}><SpaceJam onClose={() => setGame(false)} beep={beep} light={light} onToggleTheme={toggleTheme} /></Suspense>}
     </>
   )
 }
