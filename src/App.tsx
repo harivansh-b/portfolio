@@ -511,7 +511,7 @@ export default function App() {
                 <h2 className="reveal">Honours and <i>awards.</i></h2>
                 <ol className="honours" data-stagger>
                   {achievements.map(a => (
-                    <li key={a.title}>
+                    <li key={a.short}>
                       <div><h3>{a.title}</h3><p>{a.event}</p></div>
                       {a.year && <span className="honour-year">{a.year}</span>}
                     </li>
