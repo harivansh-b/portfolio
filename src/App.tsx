@@ -4,7 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollSmoother } from 'gsap/ScrollSmoother'
 import { ArrowDown, ArrowUpRight, Calendar, ChevronDown, CodeXml, ExternalLink, Eye, FileText, Globe, Link, Mail, Medal, Menu, Moon, Rocket, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import { journey, clamp } from './journey/state'
-import { profile, projects, skillGroups, education, achievements, experience, leadership, cp, PROJECT_CATEGORIES, rolePeriod, roleDuration, clubTenure, type Project, type Club } from './data/profile'
+import { profile, projects, skillGroups, education, achievements, experience, leadership, PROJECT_CATEGORIES, rolePeriod, roleDuration, clubTenure, type Project, type Club } from './data/profile'
 
 const Journey = lazy(() => import('./journey/Journey'))
 const SpaceJam = lazy(() => import('./SpaceJam'))
@@ -12,6 +12,8 @@ import { Logo } from './brand/logo'
 import { track } from '@vercel/analytics'
 import TechIcon from './components/TechIcon'
 import Tooltip from './components/Tooltip'
+import CodingProfiles from './components/CodingProfiles'
+import profileStats from './data/profile-stats.json'
 import SpaceCursor from './components/SpaceCursor'
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
@@ -77,6 +79,7 @@ export default function App() {
   const [light, setLight] = useState(readTheme)
   const [sound, setSound] = useState(false)
   const [game, setGame] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [reducedMotion] = useState(prefersReducedMotion)
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' })
   const [contactState, setContactState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
@@ -86,6 +89,7 @@ export default function App() {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const hud = useRef<{ phase?: HTMLElement | null; dist?: HTMLElement | null; vel?: HTMLElement | null; bar?: HTMLElement | null }>({})
+  const openProfile = useRef<((index: number) => void) | null>(null)
   const lightRef = useRef(light)
   lightRef.current = light
   const dest = light ? DEST.light : DEST.dark
@@ -153,7 +157,6 @@ export default function App() {
         gsap.utils.toArray<HTMLElement>('[data-stagger]').forEach(group => gsap.from(group.children, {
           y: 14, opacity: 0, duration: .6, stagger: .06, ease: 'power2.out', clearProps: 'transform', scrollTrigger: { trigger: group, start: 'top 92%', once: true },
         }))
-        gsap.utils.toArray<HTMLElement>('.cp-bar i').forEach(bar => gsap.from(bar, { scaleX: 0, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: bar, start: 'top 92%' } }))
         gsap.to('.hero-hint', { y: 8, repeat: -1, yoyo: true, duration: 1.1, ease: 'sine.inOut' })
       }
       return () => { gsap.ticker.remove(tick); ScrollTrigger.removeEventListener('refresh', measure) }
@@ -199,7 +202,7 @@ export default function App() {
   }, [])
 
   /* Freeze page scroll while a dialog is open. */
-  const modalOpen = !!selected || resumeOpen || game
+  const modalOpen = !!selected || resumeOpen || game || profileOpen
   useEffect(() => {
     smootherRef.current?.paused(modalOpen)
     document.documentElement.classList.toggle('modal-open', modalOpen)
@@ -296,9 +299,9 @@ export default function App() {
                 </div>
                 <dl className="hero-stats hero-reveal">
                   <div><dt>CGPA</dt><dd>9.205</dd></div>
-                  <div><dt>LeetCode</dt><dd>2147 <small>Guardian</small></dd></div>
+                  <div><dt>LeetCode</dt><dd>{profileStats.leetcode.value} <small>Guardian</small></dd></div>
                   <div><dt>ICPC</dt><dd>Regionalist</dd></div>
-                  <div><dt>Codeforces</dt><dd>1513 <small>Specialist</small></dd></div>
+                  <div><dt>Codeforces</dt><dd>{profileStats.codeforces.value} <small>Specialist</small></dd></div>
                 </dl>
               </div>
               <p className="hero-hint">SCROLL TO LAUNCH <ArrowDown size={13} /></p>
@@ -436,35 +439,25 @@ export default function App() {
               <div className="panel wide">
                 <Tag i={6}>CONSTELLATION · TECH STACK</Tag>
                 <h2 className="reveal">Every system <i>is connected.</i></h2>
-                <div className="grid-3" data-stagger>
+                <p className="lede reveal">The languages, frameworks and tools I build with.</p>
+                <dl className="stack-rows" data-stagger>
                   {skillGroups.map(g => (
-                    <div className="card skill" key={g.name}>
-                      <span className="card-kicker">{g.name}</span>
-                      <ul>{g.items.map(s => <li key={s}><TechIcon name={s} size={18} />{s}</li>)}</ul>
+                    <div key={g.name}>
+                      <dt>{g.name}</dt>
+                      <dd>{g.items.map(s => <span key={s}><TechIcon name={s} size={18} />{s}</span>)}</dd>
                     </div>
                   ))}
-                </div>
+                </dl>
               </div>
             </section>
 
             {/* 07 — Arena */}
             <section id="arena" className="stage" data-content={contentSide(7)}>
               <div className="panel wide">
-                <Tag i={7}>ASTEROID BELT · COMPETITIVE PROGRAMMING</Tag>
+                <Tag i={7}>ASTEROID BELT · CODING PROFILES</Tag>
                 <h2 className="reveal">Navigate the <i>hard problems.</i></h2>
-                <div className="grid-3 cp-grid" data-stagger>
-                  {cp.map(c => (
-                    <a key={c.name} href={c.url} target="_blank" rel="noreferrer" className={'card cp' + (c.stats || c.badges ? ' rich' : '')} onClick={() => beep(520)}>
-                      <span className="cp-top">{c.logoSrc ? <img src={c.logoSrc} alt="" width={22} height={22} loading="lazy" /> : <span className="cp-icon"><TechIcon name={c.icon!} size={16} /></span>}<b>{c.name}</b><ExternalLink size={14} /></span>
-                      <strong>{c.value}</strong>
-                      <span className="cp-rank">{c.rank}</span>
-                      {c.bar !== undefined && <span className="cp-bar"><i style={{ width: `${Math.min(100, c.bar * 100)}%` }} /></span>}
-                      {c.stats && <span className="cp-stats">{c.stats.map(st => <span key={st.label}><b>{st.value}</b>{st.label}</span>)}</span>}
-                      {c.badges && <span className="cp-badges">{c.badges.map(bd => <span key={bd.name}><b>{bd.name}</b><i aria-label={`${bd.stars} stars`}>{'★'.repeat(bd.stars)}<s>{'★'.repeat(5 - bd.stars)}</s></i></span>)}</span>}
-                      {c.note && <small>{c.note}</small>}
-                    </a>
-                  ))}
-                </div>
+                <p className="lede reveal">Open a card for the activity map, stats and rating history.</p>
+                <CodingProfiles onOpen={name => { beep(520); track('Coding profile opened', { profile: name }) }} onToggle={setProfileOpen} onPoint={() => {}} openRef={openProfile} />
               </div>
             </section>
 
