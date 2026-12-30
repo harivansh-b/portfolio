@@ -2,9 +2,9 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollSmoother } from 'gsap/ScrollSmoother'
-import { ArrowDown, ArrowUpRight, Calendar, ChevronDown, CodeXml, ExternalLink, Eye, FileText, Globe, Link, Mail, Medal, Menu, Moon, Rocket, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Calendar, ChevronDown, CodeXml, ExternalLink, Eye, FileText, Globe, Hand, Link, Mail, Medal, Menu, Moon, Rocket, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import { journey, clamp } from './journey/state'
-import { profile, projects, skillGroups, education, achievements, experience, leadership, PROJECT_CATEGORIES, rolePeriod, roleDuration, clubTenure, type Project, type Club } from './data/profile'
+import { profile, projects, skills, skillGroups, education, achievements, experience, leadership, PROJECT_CATEGORIES, rolePeriod, roleDuration, clubTenure, type Project, type Club } from './data/profile'
 
 /* The page works without the 3D layer, so a failed download must not take it down. */
 const Journey = lazy(() => import('./journey/Journey').catch(() => ({ default: () => null }) as unknown as typeof import('./journey/Journey')))
@@ -17,6 +17,8 @@ import CodingProfiles from './components/CodingProfiles'
 import profileStats from './data/profile-stats.json'
 import SpaceCursor from './components/SpaceCursor'
 import { bootStage, fontsReady, onBooted } from './boot'
+import type { JourneyScene } from './journey/JourneyScene'
+import type { TargetKind } from './journey/Interaction'
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
 
@@ -91,6 +93,7 @@ export default function App() {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const hud = useRef<{ phase?: HTMLElement | null; dist?: HTMLElement | null; vel?: HTMLElement | null; bar?: HTMLElement | null }>({})
+  const sceneRef = useRef<JourneyScene | null>(null)
   const openProfile = useRef<((index: number) => void) | null>(null)
   const lightRef = useRef(light)
   lightRef.current = light
@@ -240,7 +243,15 @@ export default function App() {
     setMenu(false)
     const el = document.getElementById(id)
     if (!el) return
-    if (smootherRef.current) smootherRef.current.scrollTo(el, true, 'top top')
+    const smoother = smootherRef.current
+    if (smoother) {
+      /* One eased flight, longer for further sections; any manual scroll takes over immediately. */
+      const to = smoother.offset(el, 'top top'), far = Math.abs(to - smoother.scrollTop()) / innerHeight
+      const flight = gsap.to(smoother, { scrollTop: to, duration: clamp(.9 + far * .16, 1.1, 3.2), ease: 'power2.inOut', overwrite: true, onComplete: () => stop(), onInterrupt: () => stop() })
+      const take = () => { flight.kill(); stop() }
+      const stop = () => { removeEventListener('wheel', take); removeEventListener('touchstart', take); removeEventListener('keydown', take) }
+      addEventListener('wheel', take, { passive: true }); addEventListener('touchstart', take, { passive: true }); addEventListener('keydown', take)
+    }
     else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
   }
   const beep = (pitch = 440) => {
@@ -251,6 +262,13 @@ export default function App() {
     osc.connect(gain).connect(audio.destination); osc.start(); osc.stop(audio.currentTime + .1)
     osc.onended = () => audio.close()
   }
+  /* Clicks on the 3D models. */
+  const onSceneAction = (kind: TargetKind, index: number) => {
+    beep({ rocket: 180, astronaut: 780, satellite: 500, station: 320, club: 420, skill: 880, profile: 520, asteroid: 140, ring: 660, planet: 240 }[kind])
+    if (kind === 'profile') openProfile.current?.(index)
+    if (kind === 'satellite') { track('Project opened', { project: projects[index].name, from: '3D satellite' }); setSelected(projects[index]) }
+  }
+  const toggleTheme = () => { beep(620); track('Theme switched', { to: light ? 'Moon' : 'Sun' }); setLight(l => !l) }
   const toggleSound = () => {
     if (sound) { audioRef.current?.pause(); setSound(false); return }
     const audio = audioRef.current ?? new Audio('https://opengameart.org/sites/default/files/magic%20space.mp3')
@@ -270,7 +288,7 @@ export default function App() {
 
   return (
     <>
-      {sceneReady ? <Suspense fallback={<div className="scene-layer scene-fallback" aria-hidden="true" />}><Journey light={light} reducedMotion={reducedMotion} paused={modalOpen} /></Suspense> : <div className="scene-layer scene-fallback" aria-hidden="true" />}
+      {sceneReady ? <Suspense fallback={<div className="scene-layer scene-fallback" aria-hidden="true" />}><Journey light={light} reducedMotion={reducedMotion} paused={modalOpen} onAction={onSceneAction} sceneRef={sceneRef} /></Suspense> : <div className="scene-layer scene-fallback" aria-hidden="true" />}
       <div className="scene-vignette" aria-hidden="true" />
 
       <header className="topbar">
@@ -285,7 +303,7 @@ export default function App() {
         </span>
         <div className="topbar-actions">
           {visits !== null && <span className="visit-pill" data-tip="Total visitors" aria-label={`${visits.toLocaleString('en-US')} total visitors`}><Eye size={14} /><b>{visits.toLocaleString('en-US')}</b></span>}
-          <button className="route-toggle" onClick={() => { beep(620); track('Theme switched', { to: light ? 'Moon' : 'Sun' }); setLight(l => !l) }} aria-label={light ? 'Switch to dark mode: fly to the Moon' : 'Switch to light mode: fly to the Sun'}>
+          <button className="route-toggle" onClick={toggleTheme} aria-label={light ? 'Switch to dark mode: fly to the Moon' : 'Switch to light mode: fly to the Sun'}>
             <span className="route-earth" />
             <span className="route-line"><i /></span>
             <span className="route-dest" key={dest.name}>{light ? <Sun size={14} /> : <Moon size={14} />}</span>
@@ -316,7 +334,7 @@ export default function App() {
                 <p className="hero-role hero-reveal">{profile.role} <i>— backend, distributed systems &amp; AI</i></p>
                 <p className="hero-intro hero-reveal">{profile.intro}</p>
                 <div className="hero-actions hero-reveal">
-                  <button className="btn primary" onClick={() => { beep(480); jump('origin') }}>Begin the journey <ArrowDown size={16} /></button>
+                  <button className="btn primary" onClick={() => { beep(480); sceneRef.current?.ignite(); jump('origin') }}>Begin the journey <ArrowDown size={16} /></button>
                   <button className="btn ghost" onClick={() => { beep(680); track('Resume viewed'); setResumeOpen(true) }}>View résumé <FileText size={16} /></button>
                 </div>
                 <dl className="hero-stats hero-reveal">
@@ -328,6 +346,7 @@ export default function App() {
               </div>
               <div className="hero-foot">
                 <p className="hero-hint">SCROLL TO LAUNCH <ArrowDown size={13} /></p>
+                <p className="hero-play"><Hand size={13} />The 3D scene is live: spin the rocket, click the astronaut</p>
               </div>
             </section>
 
@@ -463,12 +482,12 @@ export default function App() {
               <div className="panel wide">
                 <Tag i={6}>CONSTELLATION · TECH STACK</Tag>
                 <h2 className="reveal">Every system <i>is connected.</i></h2>
-                <p className="lede reveal">The languages, frameworks and tools I build with.</p>
+                <p className="lede reveal">The languages, frameworks and tools I build with. Each one is a star out there: point at it to see where I used it, click it to trace its links.</p>
                 <dl className="stack-rows" data-stagger>
                   {skillGroups.map(g => (
                     <div key={g.name}>
                       <dt>{g.name}</dt>
-                      <dd>{g.items.map(s => <span key={s}><TechIcon name={s} size={18} />{s}</span>)}</dd>
+                      <dd>{g.items.map(s => <span key={s} onPointerEnter={() => sceneRef.current?.point('skill', skills.indexOf(s))} onPointerLeave={() => sceneRef.current?.point(null)}><TechIcon name={s} size={18} />{s}</span>)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -480,8 +499,8 @@ export default function App() {
               <div className="panel wide">
                 <Tag i={7}>ASTEROID BELT · CODING PROFILES</Tag>
                 <h2 className="reveal">Navigate the <i>hard problems.</i></h2>
-                <p className="lede reveal">Open a card for the activity map, stats and rating history.</p>
-                <CodingProfiles onOpen={name => { beep(520); track('Coding profile opened', { profile: name }) }} onToggle={setProfileOpen} onPoint={() => {}} openRef={openProfile} />
+                <p className="lede reveal">Open a card, or its planet in orbit, for the activity map, stats and rating history.</p>
+                <CodingProfiles onOpen={name => { beep(520); track('Coding profile opened', { profile: name }) }} onToggle={setProfileOpen} onPoint={i => sceneRef.current?.point(i === null ? null : 'profile', i ?? 0)} openRef={openProfile} />
               </div>
             </section>
 
@@ -573,7 +592,7 @@ export default function App() {
 
       <Tooltip />
       <SpaceCursor light={light} />
-      {game && <Suspense fallback={null}><SpaceJam onClose={() => setGame(false)} beep={beep} /></Suspense>}
+      {game && <Suspense fallback={null}><SpaceJam onClose={() => setGame(false)} beep={beep} light={light} onToggleTheme={toggleTheme} /></Suspense>}
     </>
   )
 }

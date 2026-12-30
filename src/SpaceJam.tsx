@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bomb, Crosshair, Pause, Play, RotateCcw, Rocket, Shield, Trophy, X, Zap } from 'lucide-react'
+import { Bomb, Crosshair, Moon, Pause, Play, RotateCcw, Rocket, Shield, Sun, Trophy, X, Zap } from 'lucide-react'
 
 /* ── Space Jam v2 ──────────────────────────────────
    Waves of splitting asteroids, UFOs that shoot back, a boss every fifth wave,
@@ -12,15 +12,33 @@ interface Asteroid { x: number; y: number; vx: number; vy: number; r: number; ro
 interface Ufo { x: number; y: number; t: number; dir: number; hp: number; cd: number; flash: number }
 interface Boss { x: number; y: number; t: number; hp: number; max: number; cd: number; cd2: number; flash: number; enter: number }
 interface PowerUp { x: number; y: number; kind: Kind; t: number }
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string }
-interface Floater { x: number; y: number; text: string; life: number; color: string }
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: Hue }
+interface Floater { x: number; y: number; text: string; life: number; color: Hue }
 
-const POWER: Record<Kind, { color: string; label: string }> = {
-  triple: { color: '#8fe3ff', label: '3' },
-  rapid: { color: '#ffd166', label: 'R' },
-  shield: { color: '#9cf1b3', label: 'S' },
-  life: { color: '#ff6b8b', label: '♥' },
-  bomb: { color: '#ff9f43', label: 'B' },
+/* Canvas palette, [deep space, solar daylight]. The game cross-fades between the two when the site theme changes. */
+const COLORS = {
+  text: ['#cfefff', '#3b2a1c'], cyan: ['#8fe3ff', '#1d4ed8'], gold: ['#ffd166', '#b45309'], green: ['#9cf1b3', '#15803d'], red: ['#ff6b8b', '#dc2626'],
+  orange: ['#ff9f43', '#c2410c'], amber: ['#ffb35c', '#d9560b'], spark: ['#ffd9a0', '#e07a1f'], violet: ['#d7a2ff', '#7c3aed'], pink: ['#ff8fab', '#db2777'],
+  star: ['#dfeaff', '#b07a48'], bullet: ['#bff4ff', '#1e40af'], enemy: ['#ff7aa2', '#e11d48'],
+  rockHi: ['#a59d93', '#d9bd9c'], rockMid: ['#6a635b', '#a07e5e'], rockLo: ['#2b2722', '#5f4632'], rim: ['#7a6048', '#7a5638'],
+  ufo: ['#8a7bd8', '#6d4bd0'], dome: ['#bef0ff', '#7cc7f0'], bossHi: ['#5b4fb8', '#8b6be8'], bossLo: ['#1d1846', '#43299c'],
+  hullLo: ['#aeb8c8', '#93a0b5'], hullHi: ['#ffffff', '#ffffff'], hullEdge: ['#c4ccd8', '#66758f'],
+} as const satisfies Record<string, readonly [string, string]>
+type Hue = keyof typeof COLORS
+const channels = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+function palette(mix: number) {
+  const out = {} as Record<Hue, string>
+  for (const k of Object.keys(COLORS) as Hue[]) { const a = channels(COLORS[k][0]), b = channels(COLORS[k][1]); out[k] = `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * mix)).join(',')})` }
+  return out
+}
+const alpha = (rgb: string, a: number) => rgb.replace('rgb(', 'rgba(').replace(')', `,${a})`)
+
+const POWER: Record<Kind, { color: Hue; label: string }> = {
+  triple: { color: 'cyan', label: '3' },
+  rapid: { color: 'gold', label: 'R' },
+  shield: { color: 'green', label: 'S' },
+  life: { color: 'red', label: '♥' },
+  bomb: { color: 'orange', label: 'B' },
 }
 const BEST_KEY = 'hb-spacejam-best'
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0 } catch { return 0 } }
@@ -43,7 +61,11 @@ class Game {
   keys = new Set<string>(); firing = false
   pointer: { x: number; y: number } | null = null
 
-  constructor(private beep: (p?: number) => void, private onChange: () => void) { this.resetShip() }
+  /* theme: 0 = deep space, 1 = daylight; eased towards `light` */
+  mix: number; c: Record<Hue, string>
+  private sky: HTMLCanvasElement[] = []; private skyKey = ''
+
+  constructor(public light: boolean, private beep: (p?: number) => void, private onChange: () => void) { this.mix = light ? 1 : 0; this.c = palette(this.mix); this.resetShip() }
 
   resetShip() { this.ship = { x: this.w / 2, y: this.h - 70, vx: 0, vy: 0, inv: 2, shield: 0, triple: 0, rapid: 0 } }
 
@@ -75,7 +97,7 @@ class Game {
     })
   }
 
-  burst(x: number, y: number, n: number, color: string, speed = 160, size = 3) {
+  burst(x: number, y: number, n: number, color: Hue, speed = 160, size = 3) {
     for (let i = 0; i < n && this.particles.length < 700; i++) {
       const a = rand(0, Math.PI * 2), s = rand(.2, 1) * speed, max = rand(.35, .9)
       this.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: max, max, size: rand(1, size), color })
@@ -85,7 +107,7 @@ class Game {
   addScore(base: number, x: number, y: number) {
     const pts = base * this.combo
     this.score += pts
-    this.floaters.push({ x, y, text: `+${pts}${this.combo > 1 ? ` ×${this.combo}` : ''}`, life: 1, color: this.combo > 3 ? '#ffd166' : '#cfefff' })
+    this.floaters.push({ x, y, text: `+${pts}${this.combo > 1 ? ` ×${this.combo}` : ''}`, life: 1, color: this.combo > 3 ? 'gold' : 'text' })
     this.combo = Math.min(8, this.combo + (this.comboTimer > 0 ? 1 : 0)); this.comboTimer = 1.8
     this.maxCombo = Math.max(this.maxCombo, this.combo)
   }
@@ -99,20 +121,20 @@ class Game {
   useBomb() {
     if (this.mode !== 'playing' || this.bombs <= 0) return
     this.bombs--; this.shake = 18; this.beep(140)
-    for (const a of this.asteroids) { this.burst(a.x, a.y, 14, '#ff9f43'); this.addScore(10, a.x, a.y) }
+    for (const a of this.asteroids) { this.burst(a.x, a.y, 14, 'orange'); this.addScore(10, a.x, a.y) }
     this.asteroids = []; this.enemyBullets = []
     for (const u of this.ufos) { u.hp -= 3 }
     if (this.boss) { this.boss.hp -= this.boss.max * .12; this.boss.flash = .3 }
-    this.burst(this.ship.x, this.ship.y, 80, '#ffd166', 520, 4)
+    this.burst(this.ship.x, this.ship.y, 80, 'gold', 520, 4)
     this.onChange()
   }
 
   hitShip() {
     const s = this.ship
     if (s.inv > 0) return
-    if (s.shield > 0) { s.shield = 0; s.inv = 1; this.burst(s.x, s.y, 30, '#9cf1b3', 260); this.beep(300); return }
+    if (s.shield > 0) { s.shield = 0; s.inv = 1; this.burst(s.x, s.y, 30, 'green', 260); this.beep(300); return }
     this.lives--; this.combo = 1; this.shake = 16; s.inv = 2.2; this.hurt = .6
-    this.burst(s.x, s.y, 50, '#ff6b8b', 300, 4); this.beep(160)
+    this.burst(s.x, s.y, 50, 'red', 300, 4); this.beep(160)
     if (this.lives <= 0) {
       this.mode = 'over'
       if (this.score > this.best) { this.best = this.score; this.newBest = true; try { localStorage.setItem(BEST_KEY, String(this.best)) } catch { /* storage unavailable */ } }
@@ -123,10 +145,13 @@ class Game {
 
   update(dt: number) {
     this.time += dt
+    const to = this.light ? 1 : 0
+    if (this.mix !== to) { this.mix += Math.sign(to - this.mix) * Math.min(dt / 1.1, Math.abs(to - this.mix)); this.c = palette(this.mix * this.mix * (3 - 2 * this.mix)) }
     for (const st of this.stars) { st.y += dt * (.02 + st.z * .12) * (this.mode === 'playing' ? 1 : .4); if (st.y > 1) { st.y = 0; st.x = Math.random() } }
-    this.particles = this.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; p.life -= dt; return p.life > 0 })
+    const drag = Math.exp(-1.83 * dt)
+    this.particles = this.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy *= drag; p.life -= dt; return p.life > 0 })
     this.floaters = this.floaters.filter(f => { f.y -= 40 * dt; f.life -= dt; return f.life > 0 })
-    this.shake = Math.max(0, this.shake - dt * 40)
+    this.shake = this.shake < .2 ? 0 : this.shake * Math.exp(-6 * dt)
     this.hurt = Math.max(0, this.hurt - dt)
     if (this.mode !== 'playing') return
     this.playTime += dt
@@ -219,10 +244,10 @@ class Game {
       for (let i = this.asteroids.length - 1; i >= 0; i--) {
         const a = this.asteroids[i]
         if ((bl.x - a.x) ** 2 + (bl.y - a.y) ** 2 < a.r * a.r) {
-          a.hp--; a.flash = .08; this.hits++; this.burst(bl.x, bl.y, 5, '#ffd9a0', 120, 2)
+          a.hp--; a.flash = .08; this.hits++; this.burst(bl.x, bl.y, 5, 'spark', 120, 2)
           if (a.hp <= 0) {
             this.kills++
-            this.asteroids.splice(i, 1); this.burst(a.x, a.y, 10 + a.tier * 8, '#ffb35c', 90 + a.tier * 50)
+            this.asteroids.splice(i, 1); this.burst(a.x, a.y, 10 + a.tier * 8, 'amber', 90 + a.tier * 50)
             this.shake = Math.max(this.shake, a.tier * 2.5)
             this.addScore(a.tier === 3 ? 20 : a.tier === 2 ? 50 : 100, a.x, a.y)
             if (a.tier > 1) for (const d of [-1, 1]) this.spawnAsteroid(a.tier - 1, a.x + d * a.r * .4, a.y, a.vx + d * rand(50, 90), a.vy * .8 + rand(-20, 20))
@@ -235,15 +260,15 @@ class Game {
       for (const u of this.ufos) {
         if (Math.abs(bl.x - u.x) < 26 && Math.abs(bl.y - u.y) < 14) {
           u.hp--; u.flash = .08; this.hits++
-          if (u.hp <= 0) { this.kills++; this.burst(u.x, u.y, 40, '#d7a2ff', 260, 4); this.shake = 8; this.addScore(300, u.x, u.y); this.maybeDrop(u.x, u.y, .6); this.beep(700) }
+          if (u.hp <= 0) { this.kills++; this.burst(u.x, u.y, 40, 'violet', 260, 4); this.shake = 8; this.addScore(300, u.x, u.y); this.maybeDrop(u.x, u.y, .6); this.beep(700) }
           return false
         }
       }
       if (b && b.enter >= 1 && ((bl.x - b.x) / 92) ** 2 + ((bl.y - b.y) / 36) ** 2 < 1) {
-        b.hp--; b.flash = .06; this.hits++; this.burst(bl.x, bl.y, 4, '#ff8fab', 140, 2)
+        b.hp--; b.flash = .06; this.hits++; this.burst(bl.x, bl.y, 4, 'pink', 140, 2)
         if (b.hp <= 0) {
           this.kills++
-          this.burst(b.x, b.y, 220, '#ffd166', 520, 5); this.shake = 26; this.addScore(2500, b.x, b.y)
+          this.burst(b.x, b.y, 220, 'gold', 520, 5); this.shake = 26; this.addScore(2500, b.x, b.y)
           for (let i = 0; i < 3; i++) this.maybeDrop(b.x + (i - 1) * 40, b.y, 1)
           this.boss = null; this.enemyBullets = []; this.beep(1200)
         }
@@ -257,7 +282,7 @@ class Game {
       const a = this.asteroids[i]
       if ((s.x - a.x) ** 2 + (s.y - a.y) ** 2 < (a.r + 12) ** 2) {
         if (s.inv > 0 && s.shield <= 0) continue
-        this.asteroids.splice(i, 1); this.burst(a.x, a.y, 20, '#ffb35c', 200); this.hitShip()
+        this.asteroids.splice(i, 1); this.burst(a.x, a.y, 20, 'amber', 200); this.hitShip()
       }
     }
     this.enemyBullets = this.enemyBullets.filter(eb => { if ((eb.x - s.x) ** 2 + (eb.y - s.y) ** 2 < 15 ** 2) { this.hitShip(); return false } return true })
@@ -280,43 +305,72 @@ class Game {
   }
 
   /* ── drawing ───────────────────────────────────── */
+  /* Backgrounds are painted once per size, not per frame. */
+  private paintSky() {
+    const W = Math.round(this.w), H = Math.round(this.h), key = `${W}x${H}`
+    if (key === this.skyKey) return
+    this.skyKey = key
+    this.sky = [0, 1].map(day => {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H
+      const x = cv.getContext('2d')!, g = x.createLinearGradient(0, 0, 0, H)
+      for (const [at, col] of day ? [[0, '#ffd9ab'], [.45, '#ffe9cf'], [1, '#fff7ec']] as const : [[0, '#030719'], [1, '#0a1230']] as const) g.addColorStop(at, col)
+      x.fillStyle = g; x.fillRect(0, 0, W, H)
+      const glow = (cx: number, cy: number, r: number, stops: [number, string][]) => {
+        const q = x.createRadialGradient(cx, cy, 0, cx, cy, r); stops.forEach(([at, col]) => q.addColorStop(at, col)); x.fillStyle = q; x.fillRect(0, 0, W, H)
+      }
+      if (day) {
+        /* the Sun, close by */
+        const sx = W * .8, sy = H * .16, r = Math.min(W, H) * .13
+        glow(sx, sy, r * 6, [[0, 'rgba(255,170,70,.6)'], [.3, 'rgba(255,190,110,.28)'], [1, 'rgba(255,220,170,0)']])
+        glow(sx, sy, r * 1.05, [[0, 'rgba(255,248,214,.95)'], [.75, 'rgba(255,205,110,.9)'], [.95, 'rgba(255,170,70,.7)'], [1, 'rgba(255,170,70,0)']])
+        glow(W * .15, H * .75, W * .5, [[0, 'rgba(120,170,255,.16)'], [1, 'rgba(120,170,255,0)']])
+      } else {
+        glow(W * .75, H * .2, W * .6, [[0, 'rgba(120,60,200,.16)'], [1, 'rgba(120,60,200,0)']])
+        glow(W * .15, H * .75, W * .5, [[0, 'rgba(40,120,220,.12)'], [1, 'rgba(40,120,220,0)']])
+      }
+      return cv
+    })
+  }
+
   draw(ctx: CanvasRenderingContext2D) {
     const W = this.w, H = this.h
     ctx.save()
-    if (this.shake > 0) ctx.translate(rand(-1, 1) * this.shake * .5, rand(-1, 1) * this.shake * .5)
-    const bg = ctx.createLinearGradient(0, 0, 0, H)
-    bg.addColorStop(0, '#030719'); bg.addColorStop(1, '#0a1230')
-    ctx.fillStyle = bg; ctx.fillRect(-20, -20, W + 40, H + 40)
-    const neb = ctx.createRadialGradient(W * .75, H * .2, 0, W * .75, H * .2, W * .6)
-    neb.addColorStop(0, 'rgba(120,60,200,.16)'); neb.addColorStop(1, 'transparent')
-    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H)
+    const c = this.c, day = this.mix * this.mix * (3 - 2 * this.mix)
+    /* overlapping waves: a shove that rings down instead of random jitter */
+    if (this.shake > 0) ctx.translate(Math.sin(this.time * 61) * this.shake * .45, Math.sin(this.time * 47 + 1) * this.shake * .45)
+    this.paintSky()
+    ctx.drawImage(this.sky[0], -20, -20, W + 40, H + 40)
+    if (day > 0) { ctx.globalAlpha = day; ctx.drawImage(this.sky[1], -20, -20, W + 40, H + 40); ctx.globalAlpha = 1 }
     for (const st of this.stars) {
-      ctx.globalAlpha = .25 + st.z * .7; ctx.fillStyle = '#dfeaff'
+      ctx.globalAlpha = .25 + st.z * .7; ctx.fillStyle = c.star
       const len = this.mode === 'playing' ? 1 + st.z * 3 : 1
       ctx.fillRect(st.x * W, st.y * H, st.z > .8 ? 2 : 1, len)
     }
     ctx.globalAlpha = 1
 
-    ctx.globalCompositeOperation = 'lighter'
-    for (const p of this.particles) { ctx.globalAlpha = p.life / p.max; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (p.life / p.max) + .5, 0, Math.PI * 2); ctx.fill() }
+    ctx.globalCompositeOperation = day < .5 ? 'lighter' : 'source-over'
+    for (const p of this.particles) { ctx.globalAlpha = p.life / p.max; ctx.fillStyle = c[p.color]; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (p.life / p.max) + .5, 0, Math.PI * 2); ctx.fill() }
     ctx.globalAlpha = 1
-    ctx.fillStyle = '#bff4ff'
-    for (const b of this.bullets) { ctx.fillRect(b.x - 1.5, b.y - 9, 3, 14) }
+    ctx.fillStyle = alpha(c.bullet, .22)
+    for (const b of this.bullets) ctx.fillRect(b.x - 4, b.y - 11, 8, 20)
+    ctx.fillStyle = c.bullet
+    for (const b of this.bullets) ctx.fillRect(b.x - 1.5, b.y - 9, 3, 14)
     ctx.globalCompositeOperation = 'source-over'
 
     for (const a of this.asteroids) this.drawAsteroid(ctx, a)
     for (const p of this.powerups) this.drawPowerUp(ctx, p)
     for (const u of this.ufos) this.drawUfo(ctx, u)
     if (this.boss) this.drawBoss(ctx, this.boss)
-    for (const eb of this.enemyBullets) {
-      ctx.fillStyle = '#ff7aa2'; ctx.shadowColor = '#ff4f86'; ctx.shadowBlur = 10
-      ctx.beginPath(); ctx.arc(eb.x, eb.y, 4, 0, Math.PI * 2); ctx.fill()
+    /* two flat discs read as a glow and are far cheaper than canvas shadows */
+    for (const [r, a] of [[9, .22], [6, .4], [4, 1]] as const) {
+      ctx.fillStyle = alpha(c.enemy, a); ctx.beginPath()
+      for (const eb of this.enemyBullets) { ctx.moveTo(eb.x + r, eb.y); ctx.arc(eb.x, eb.y, r, 0, Math.PI * 2) }
+      ctx.fill()
     }
-    ctx.shadowBlur = 0
     if (this.mode !== 'over' && this.mode !== 'title') this.drawShip(ctx)
 
     ctx.textAlign = 'center'
-    for (const f of this.floaters) { ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.fillStyle = f.color; ctx.font = "500 12px 'DM Mono', monospace"; ctx.fillText(f.text, f.x, f.y) }
+    for (const f of this.floaters) { ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.fillStyle = c[f.color]; ctx.font = "500 12px 'DM Mono', monospace"; ctx.fillText(f.text, f.x, f.y) }
     ctx.globalAlpha = 1
     ctx.restore()
 
@@ -334,13 +388,13 @@ class Game {
     ctx.beginPath(); ctx.moveTo(-9, 2); ctx.lineTo(-18, 16); ctx.lineTo(-8, 12); ctx.fill()
     ctx.beginPath(); ctx.moveTo(9, 2); ctx.lineTo(18, 16); ctx.lineTo(8, 12); ctx.fill()
     const body = ctx.createLinearGradient(-10, 0, 10, 0)
-    body.addColorStop(0, '#aeb8c8'); body.addColorStop(.45, '#ffffff'); body.addColorStop(1, '#c4ccd8')
+    body.addColorStop(0, this.c.hullLo); body.addColorStop(.45, this.c.hullHi); body.addColorStop(1, this.c.hullEdge)
     ctx.fillStyle = body
     ctx.beginPath(); ctx.moveTo(0, -24); ctx.bezierCurveTo(11, -14, 11, 4, 8, 13); ctx.lineTo(-8, 13); ctx.bezierCurveTo(-11, 4, -11, -14, 0, -24); ctx.fill()
     ctx.fillStyle = '#7fd4ff'; ctx.beginPath(); ctx.arc(0, -8, 4.5, 0, Math.PI * 2); ctx.fill()
     ctx.fillStyle = '#e0a64a'; ctx.beginPath(); ctx.arc(0, -8, 2.4, 0, Math.PI * 2); ctx.fill()
     if (s.shield > 0) {
-      ctx.strokeStyle = `rgba(156,241,179,${.5 + Math.sin(this.time * 8) * .25})`; ctx.lineWidth = 2
+      ctx.strokeStyle = alpha(this.c.green, .6 + Math.sin(this.time * 8) * .25); ctx.lineWidth = 2
       ctx.beginPath(); ctx.arc(0, -2, 28, 0, Math.PI * 2); ctx.stroke()
     }
     ctx.restore()
@@ -349,12 +403,12 @@ class Game {
   drawAsteroid(ctx: CanvasRenderingContext2D, a: Asteroid) {
     ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.rot)
     const g = ctx.createRadialGradient(-a.r * .35, -a.r * .35, 1, 0, 0, a.r)
-    g.addColorStop(0, a.flash > 0 ? '#ffffff' : '#a59d93'); g.addColorStop(.6, a.flash > 0 ? '#ffd9a0' : '#6a635b'); g.addColorStop(1, '#2b2722')
+    g.addColorStop(0, a.flash > 0 ? '#ffffff' : this.c.rockHi); g.addColorStop(.6, a.flash > 0 ? '#ffd9a0' : this.c.rockMid); g.addColorStop(1, this.c.rockLo)
     ctx.fillStyle = g
     ctx.beginPath()
     a.shape.forEach((m, i) => { const ang = (i / a.shape.length) * Math.PI * 2; const x = Math.cos(ang) * a.r * m, y = Math.sin(ang) * a.r * m; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) })
     ctx.closePath(); ctx.fill()
-    ctx.strokeStyle = 'rgba(255,200,140,.25)'; ctx.lineWidth = 1; ctx.stroke()
+    ctx.strokeStyle = alpha(this.c.rim, .6); ctx.lineWidth = 1; ctx.stroke()
     ctx.fillStyle = 'rgba(0,0,0,.25)'
     ctx.beginPath(); ctx.arc(a.r * .25, a.r * .1, a.r * .22, 0, Math.PI * 2); ctx.arc(-a.r * .3, a.r * .35, a.r * .14, 0, Math.PI * 2); ctx.fill()
     ctx.restore()
@@ -362,9 +416,9 @@ class Game {
 
   drawUfo(ctx: CanvasRenderingContext2D, u: Ufo) {
     ctx.save(); ctx.translate(u.x, u.y)
-    ctx.fillStyle = u.flash > 0 ? '#fff' : '#8a7bd8'
+    ctx.fillStyle = u.flash > 0 ? '#fff' : this.c.ufo
     ctx.beginPath(); ctx.ellipse(0, 0, 26, 9, 0, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = 'rgba(190,240,255,.85)'; ctx.beginPath(); ctx.ellipse(0, -6, 11, 9, 0, Math.PI, 0); ctx.fill()
+    ctx.fillStyle = alpha(this.c.dome, .85); ctx.beginPath(); ctx.ellipse(0, -6, 11, 9, 0, Math.PI, 0); ctx.fill()
     for (let i = -2; i <= 2; i++) { ctx.fillStyle = Math.floor(u.t * 8 + i) % 2 ? '#ffd166' : '#ff7aa2'; ctx.beginPath(); ctx.arc(i * 9, 2, 2, 0, Math.PI * 2); ctx.fill() }
     ctx.restore()
   }
@@ -374,11 +428,11 @@ class Game {
     const rage = b.hp < b.max * .5
     ctx.shadowColor = rage ? '#ff4f86' : '#8f7bff'; ctx.shadowBlur = 30
     const g = ctx.createLinearGradient(0, -36, 0, 36)
-    g.addColorStop(0, b.flash > 0 ? '#ffffff' : '#5b4fb8'); g.addColorStop(1, b.flash > 0 ? '#ffd0dc' : '#1d1846')
+    g.addColorStop(0, b.flash > 0 ? '#ffffff' : this.c.bossHi); g.addColorStop(1, b.flash > 0 ? '#ffd0dc' : this.c.bossLo)
     ctx.fillStyle = g
     ctx.beginPath(); ctx.ellipse(0, 0, 92, 30, 0, 0, Math.PI * 2); ctx.fill()
     ctx.shadowBlur = 0
-    ctx.fillStyle = rage ? 'rgba(255,120,160,.9)' : 'rgba(170,230,255,.85)'
+    ctx.fillStyle = rage ? alpha(this.c.enemy, .9) : alpha(this.c.dome, .85)
     ctx.beginPath(); ctx.ellipse(0, -14, 34, 26, 0, Math.PI, 0); ctx.fill()
     ctx.fillStyle = '#ffd166'
     for (let i = 0; i < 9; i++) { const x = -72 + i * 18; if (Math.floor(b.t * 6 + i) % 3) { ctx.beginPath(); ctx.arc(x, 8, 3, 0, Math.PI * 2); ctx.fill() } }
@@ -387,7 +441,7 @@ class Game {
   }
 
   drawPowerUp(ctx: CanvasRenderingContext2D, p: PowerUp) {
-    const c = POWER[p.kind].color, r = 13 + Math.sin(p.t * 6) * 1.5
+    const c = this.c[POWER[p.kind].color], r = 13 + Math.sin(p.t * 6) * 1.5
     ctx.save(); ctx.translate(p.x, p.y)
     ctx.shadowColor = c; ctx.shadowBlur = 16; ctx.strokeStyle = c; ctx.lineWidth = 2
     ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + p.t; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r) } ctx.closePath(); ctx.stroke()
@@ -397,17 +451,19 @@ class Game {
 
 }
 
-interface Props { onClose: () => void; beep: (pitch?: number) => void }
+interface Props { onClose: () => void; beep: (pitch?: number) => void; light: boolean; onToggleTheme: () => void }
 
-export default function SpaceJam({ onClose, beep }: Props) {
+export default function SpaceJam({ onClose, beep, light, onToggleTheme }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const gameRef = useRef<Game | null>(null)
   const beepRef = useRef(beep); beepRef.current = beep
   const [, force] = useState(0)
+  const lightRef = useRef(light); lightRef.current = light
+  useEffect(() => { if (gameRef.current) gameRef.current.light = light }, [light])
 
   useEffect(() => {
     const canvas = canvasRef.current!, ctx = canvas.getContext('2d')!
-    const game = new Game(p => beepRef.current(p), () => force(n => n + 1))
+    const game = new Game(lightRef.current, p => beepRef.current(p), () => force(n => n + 1))
     gameRef.current = game
     force(n => n + 1) // render the title screen now that the game exists
     const resize = () => {
@@ -443,6 +499,7 @@ export default function SpaceJam({ onClose, beep }: Props) {
     /* HUD is HTML: refresh it ~10x/s while playing (the canvas itself runs at full frame rate). */
     const hud = window.setInterval(() => { if (game.mode === 'playing') force(n => n + 1) }, 100)
     if (import.meta.env.DEV) {
+      Object.assign(window, { __jam: game })
       const jam = new URLSearchParams(location.search).get('jam')
       if (jam === 'play' || jam === 'over') game.start()
       if (jam === 'over') Object.assign(game, { mode: 'over', score: 18450, wave: 7, kills: 64, shots: 210, hits: 151, maxCombo: 6, playTime: 187, newBest: true })
@@ -479,6 +536,7 @@ export default function SpaceJam({ onClose, beep }: Props) {
         <header>
           <span className="game-title"><Rocket size={15} /> SPACE JAM <em>v2</em></span>
           <span className="game-keys">WASD / ARROWS MOVE · SPACE FIRE · B BOMB · P PAUSE · DRAG TO FLY</span>
+          <button className="game-theme" onClick={onToggleTheme} aria-label={light ? 'Switch the game to deep space' : 'Switch the game to solar daylight'}><span className="route-dest" key={String(light)}>{light ? <Sun size={13} /> : <Moon size={13} />}</span>{light ? 'SOLAR' : 'DEEP SPACE'}</button>
           <button className="close" onClick={onClose} aria-label="Close game"><X size={18} /></button>
         </header>
 
@@ -545,7 +603,7 @@ export default function SpaceJam({ onClose, beep }: Props) {
                 </div>
                 <div className="jam-legend">
                   {(Object.keys(POWER) as Kind[]).map(k => (
-                    <span key={k} style={{ '--p': POWER[k].color } as React.CSSProperties}><b>{POWER[k].label}</b>{legendName[k]}</span>
+                    <span key={k} style={{ '--p': `var(--j-${POWER[k].color})` } as React.CSSProperties}><b>{POWER[k].label}</b>{legendName[k]}</span>
                   ))}
                 </div>
                 <button className="jam-btn primary" onClick={start}><Rocket size={16} />Launch mission</button>
