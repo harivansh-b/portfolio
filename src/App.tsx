@@ -339,7 +339,7 @@ export default function App() {
                 <dl className="hero-stats hero-reveal">
                   <div><dt>CGPA</dt><dd>9.205</dd></div>
                   <div><dt>LeetCode</dt><dd>{profileStats.leetcode.value} <small>Guardian</small></dd></div>
-                  <div><dt>ICPC</dt><dd>Regionalist</dd></div>
+                  <div><dt>ICPC</dt><dd>3× <small>Regionalist</small></dd></div>
                   <div><dt>Codeforces</dt><dd>{profileStats.codeforces.value} <small>Specialist</small></dd></div>
                 </dl>
               </div>
