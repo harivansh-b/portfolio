@@ -209,14 +209,13 @@ export default function App() {
   /* Visitor counter: count once per browser session, otherwise just read. Hidden if the API is unavailable. */
   useEffect(() => {
     if (import.meta.env.DEV) {
-      // Vercel functions only run in production / `vercel dev`; `?mockVisits=1234` previews the counter locally.
+      // Local dev shows the live count (proxied, read-only so it is never inflated); `?mockVisits=1234` previews any number.
       const mock = Number(new URLSearchParams(location.search).get('mockVisits'))
-      if (mock > 0) setVisits(mock)
-      return
+      if (mock > 0) { setVisits(mock); return }
     }
     let counted = false
     try { counted = sessionStorage.getItem('hb-visited') === '1' } catch { /* storage unavailable */ }
-    fetch('/api/visits', { method: counted ? 'GET' : 'POST' })
+    fetch('/api/visits', { method: counted || import.meta.env.DEV ? 'GET' : 'POST' })
       .then(r => r.ok ? r.json() : Promise.reject())
       .then((d: { visits: number }) => {
         if (!Number.isFinite(d.visits) || d.visits <= 0) return
