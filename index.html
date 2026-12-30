@@ -28,12 +28,59 @@
     <link rel="apple-touch-icon" href="/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
+    <link id="web-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" /><style>#boot{display:none!important}</style></noscript>
     <script>
       try { var t = localStorage.getItem('hb-theme'); if (t ? t === 'light' : matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light' } catch (e) {}
     </script>
+    <!-- Launch screen: inline so it is the very first thing painted. Driven by src/boot.ts. -->
+    <style>
+      #boot { --b-bg: #02040c; --b-glow: #13204a; --b-ink: #eaf2ff; --b-dim: #8d9bb8; --b-a: #8fe3ff; --b-b: #ffb35c; --b-line: rgba(160, 200, 255, .3);
+        position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 42%, var(--b-glow), var(--b-bg) 62%); color: var(--b-ink); font-family: 'DM Mono', ui-monospace, monospace; will-change: opacity; }
+      html[data-theme='light'] #boot { --b-bg: #f3ebe1; --b-glow: #ffe2bd; --b-ink: #1d1a22; --b-dim: #6e6672; --b-a: #c2410c; --b-b: #2563eb; --b-line: rgba(70, 45, 20, .3); }
+      #boot .in { width: min(440px, 82vw); text-align: center; will-change: transform; }
+      #boot svg { display: block; width: 100%; overflow: visible; }
+      #boot .name { margin: 26px 0 0; font: 600 21px 'Space Grotesk', system-ui, sans-serif; letter-spacing: .3em; text-indent: .3em; }
+      #boot .row { display: flex; justify-content: space-between; margin-top: 14px; font-size: 11px; letter-spacing: .1em; color: var(--b-dim); }
+      #boot-pct { color: var(--b-a); font-variant-numeric: tabular-nums; }
+      #boot .halo { transform-box: fill-box; transform-origin: center; animation: boot-halo 2.4s ease-in-out infinite; }
+      #boot .sun { display: none; }
+      html[data-theme='light'] #boot .moon { display: none; }
+      html[data-theme='light'] #boot .sun { display: block; }
+      #boot .flame { transform-box: fill-box; transform-origin: right center; animation: boot-flame .22s ease-in-out infinite alternate; }
+      @keyframes boot-halo { 50% { transform: scale(1.25); opacity: .25; } }
+      @keyframes boot-flame { from { transform: scaleX(.7); } to { transform: scaleX(1.15); } }
+      #boot.leaving { opacity: 0; pointer-events: none; transition: opacity .8s cubic-bezier(.4, 0, .2, 1) .08s; }
+      #boot.leaving .in { transform: scale(1.12) translateY(-14px); transition: transform .9s cubic-bezier(.5, 0, .2, 1); }
+      @media (prefers-reduced-motion: reduce) { #boot .halo, #boot .flame { animation: none; } #boot.leaving .in { transform: none; } }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-label="Loading portfolio">
+      <div class="in" aria-hidden="true">
+        <svg viewBox="0 0 400 130" fill="none">
+          <defs>
+            <radialGradient id="be" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#8ed0ff" /><stop offset=".55" stop-color="#1f6fb5" /><stop offset="1" stop-color="#0c2f5c" /></radialGradient>
+            <radialGradient id="bm" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f3f5f9" /><stop offset="1" stop-color="#8b93a5" /></radialGradient>
+            <radialGradient id="bs" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fff0b8" /><stop offset=".6" stop-color="#ffab3d" /><stop offset="1" stop-color="#f0711a" /></radialGradient>
+          </defs>
+          <path id="boot-path" d="M52 96C120 14 280 14 348 66" stroke="var(--b-line)" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round" />
+          <path id="boot-done" d="M52 96C120 14 280 14 348 66" stroke="var(--b-a)" stroke-width="2" stroke-dasharray="0 999" stroke-linecap="round" />
+          <circle cx="38" cy="106" r="20" fill="url(#be)" />
+          <path d="M26 98c6-5 12-3 13 2s-5 5-4 10-8 1-10-4zM44 110c5-3 9-1 10 1-2 7-6 10-9 10-4-3-4-8-1-11z" fill="#4e9b5b" opacity=".85" />
+          <circle class="halo" cx="362" cy="72" r="24" fill="var(--b-b)" opacity=".16" />
+          <g class="moon"><circle cx="362" cy="72" r="15" fill="url(#bm)" /><circle cx="357" cy="68" r="3" fill="#7d8597" opacity=".5" /><circle cx="367" cy="77" r="4" fill="#7d8597" opacity=".4" /></g>
+          <circle class="sun" cx="362" cy="72" r="17" fill="url(#bs)" />
+          <g id="boot-ship" transform="translate(60 87) rotate(-48)">
+            <path class="flame" d="M-10-3L-23 0L-10 3Z" fill="#ffb35c" />
+            <path d="M-10-5L-15-10L-3-6ZM-10 5L-15 10L-3 6Z" fill="#e2483d" />
+            <path d="M14 0C8-7-4-7-11-4.5V4.5C-4 7 8 7 14 0Z" fill="#f4f6fa" stroke="var(--b-bg)" stroke-width=".8" /><circle cx="3" cy="0" r="2.6" fill="#3b9bd6" />
+          </g>
+        </svg>
+        <p class="name">HARIVANSH B</p>
+        <div class="row"><span id="boot-status">Rolling out to the pad</span><span><span id="boot-pct">004</span>%</span></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

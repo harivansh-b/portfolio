@@ -6,7 +6,8 @@ import { ArrowDown, ArrowUpRight, Calendar, ChevronDown, CodeXml, ExternalLink, 
 import { journey, clamp } from './journey/state'
 import { profile, projects, skillGroups, education, achievements, experience, leadership, PROJECT_CATEGORIES, rolePeriod, roleDuration, clubTenure, type Project, type Club } from './data/profile'
 
-const Journey = lazy(() => import('./journey/Journey'))
+/* The page works without the 3D layer, so a failed download must not take it down. */
+const Journey = lazy(() => import('./journey/Journey').catch(() => ({ default: () => null }) as unknown as typeof import('./journey/Journey')))
 const SpaceJam = lazy(() => import('./SpaceJam'))
 import { Logo } from './brand/logo'
 import { track } from '@vercel/analytics'
@@ -15,6 +16,7 @@ import Tooltip from './components/Tooltip'
 import CodingProfiles from './components/CodingProfiles'
 import profileStats from './data/profile-stats.json'
 import SpaceCursor from './components/SpaceCursor'
+import { bootStage, fontsReady, onBooted } from './boot'
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother)
 
@@ -95,14 +97,24 @@ export default function App() {
   const dest = light ? DEST.light : DEST.dark
 
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark'
+    const root = document.documentElement, theme = light ? 'light' : 'dark'
+    let done = 0
+    if (root.dataset.theme !== theme) {
+      /* The colour tokens themselves animate (see styles.css). Pause per-element transitions meanwhile, or each would chase the moving colours. */
+      root.classList.add('theming')
+      done = window.setTimeout(() => root.classList.remove('theming'), 1300)
+      root.dataset.theme = theme
+    }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f3ebe1' : '#02040c')
     try { localStorage.setItem('hb-theme', light ? 'light' : 'dark') } catch { /* storage unavailable */ }
+    return () => clearTimeout(done)
   }, [light])
 
   /* ── scroll engine: ScrollSmoother → section float → WebGL journey + HUD ── */
   useLayoutEffect(() => {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
+    let offBoot = () => {}
     const ctx = gsap.context(() => {
       const smoother = reducedMotion || isTouch() ? null : ScrollSmoother.create({
         wrapper: wrapperRef.current!, content: contentRef.current!, smooth: 1.25, effects: true, normalizeScroll: false,
@@ -148,8 +160,16 @@ export default function App() {
       sections.forEach((el, i) => ScrollTrigger.create({ trigger: el, start: 'top 55%', end: 'bottom 55%', onToggle: self => self.isActive && setActive(i) }))
 
       if (!reducedMotion) {
-        gsap.from('.hero-title .char', { yPercent: 115, rotate: 6, opacity: 0, stagger: .045, duration: 1.1, ease: 'expo.out', delay: .25 })
-        gsap.from('.hero-reveal', { y: 30, opacity: 0, stagger: .1, duration: 1, ease: 'power3.out', delay: .7 })
+        /* Landing sequence: held on its first frame until the launch screen clears. */
+        const landing = gsap.timeline({ paused: true })
+          .from('.topbar', { yPercent: -100, opacity: 0, duration: 1, ease: 'expo.out', clearProps: 'transform,opacity' }, .5)
+          .from('.hero-title .char', { yPercent: 115, rotate: 6, opacity: 0, stagger: .05, duration: 1.3, ease: 'expo.out' }, .55)
+          .from('.hero-reveal', { y: 26, opacity: 0, stagger: .11, duration: 1.1, ease: 'power3.out' }, .95)
+          .from('.jam-launch', { y: 30, opacity: 0, duration: .9, ease: 'power3.out', clearProps: 'transform,opacity' }, 1.7)
+          .from('.hero-foot', { opacity: 0, duration: 1.2, ease: 'power1.out' }, 2)
+        offBoot = onBooted(() => landing.play())
+        /* The headline drifts up and away as the rocket lifts off. */
+        if (innerWidth > 820) gsap.to('.hero-copy', { y: -70, opacity: 0, ease: 'none', scrollTrigger: { trigger: '#launch', start: '12% top', end: '72% top', scrub: true } })
         /* Small fade-ups only: large offsets made cards hang outside their panel while animating. */
         gsap.utils.toArray<HTMLElement>('.reveal').forEach(el => gsap.from(el, {
           y: 14, opacity: 0, duration: .8, ease: 'power2.out', clearProps: 'transform', scrollTrigger: { trigger: el, start: 'top 92%', once: true },
@@ -164,7 +184,7 @@ export default function App() {
     const onPointer = (e: PointerEvent) => { journey.pointer.x = (e.clientX / innerWidth) * 2 - 1; journey.pointer.y = (e.clientY / innerHeight) * 2 - 1 }
     window.addEventListener('pointermove', onPointer)
     document.fonts?.ready.then(() => ScrollTrigger.refresh())
-    return () => { window.removeEventListener('pointermove', onPointer); ctx.revert(); smootherRef.current = null }
+    return () => { window.removeEventListener('pointermove', onPointer); offBoot(); ctx.revert(); smootherRef.current = null }
   }, [reducedMotion])
 
   /* Dev only: `?jam=title|play|over` opens Space Jam straight away, for previewing its screens. */
@@ -173,12 +193,14 @@ export default function App() {
   /* Filtering changes the page height, so re-measure scroll positions. */
   useEffect(() => { const id = requestAnimationFrame(() => ScrollTrigger.refresh()); return () => cancelAnimationFrame(id) }, [filter, showAll])
 
-  /* Start the WebGL scene after the page has painted, so text shows up first on slow phones. */
+  useEffect(() => { bootStage('app'); fontsReady().then(() => bootStage('fonts')) }, [])
+
+  /* Start the WebGL scene once the launch screen has painted. */
   useEffect(() => {
     const start = () => setSceneReady(true)
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
-    if (w.requestIdleCallback) { const id = w.requestIdleCallback(start, { timeout: 1200 }); return () => (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(id) }
-    const id = window.setTimeout(start, 300); return () => clearTimeout(id)
+    if (w.requestIdleCallback) { const id = w.requestIdleCallback(start, { timeout: 250 }); return () => (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(id) }
+    const id = window.setTimeout(start, 60); return () => clearTimeout(id)
   }, [])
 
   /* Visitor counter: count once per browser session, otherwise just read. Hidden if the API is unavailable. */
@@ -266,7 +288,7 @@ export default function App() {
           <button className="route-toggle" onClick={() => { beep(620); track('Theme switched', { to: light ? 'Moon' : 'Sun' }); setLight(l => !l) }} aria-label={light ? 'Switch to dark mode: fly to the Moon' : 'Switch to light mode: fly to the Sun'}>
             <span className="route-earth" />
             <span className="route-line"><i /></span>
-            {light ? <Sun size={14} /> : <Moon size={14} />}
+            <span className="route-dest" key={dest.name}>{light ? <Sun size={14} /> : <Moon size={14} />}</span>
             <span>{dest.name}</span>
           </button>
           <button className="icon-btn" onClick={toggleSound} aria-label={sound ? 'Disable sound' : 'Enable sound'}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>
@@ -304,7 +326,9 @@ export default function App() {
                   <div><dt>Codeforces</dt><dd>{profileStats.codeforces.value} <small>Specialist</small></dd></div>
                 </dl>
               </div>
-              <p className="hero-hint">SCROLL TO LAUNCH <ArrowDown size={13} /></p>
+              <div className="hero-foot">
+                <p className="hero-hint">SCROLL TO LAUNCH <ArrowDown size={13} /></p>
+              </div>
             </section>
 
             {/* 01 — Origin */}
