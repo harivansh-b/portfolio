@@ -75,6 +75,19 @@ Never prefix secrets with `VITE_`, commit them, or place them in frontend files.
 
 The footer and contact section show a visitor count from `api/visits.ts` (one count per browser session). It needs a free Upstash Redis database: in Vercel, open **Storage → Marketplace → Upstash (Redis)** and connect it to this project, which injects `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or set `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` yourself). Until then the counter simply stays hidden.
 
+## Coding profile stats
+
+The Arena cards and their detail views (activity map, rating history, badges) use public data from GitHub, LeetCode, Codeforces, CodeChef, AtCoder, GeeksforGeeks and HackerRank. No API keys are needed.
+
+- `src/data/profile-stats.json` is a snapshot bundled with the site, so the cards are never empty. Refresh it with `npm run stats`.
+- `api/profiles.ts` serves live numbers in production, cached for six hours. If a platform is unreachable, the snapshot stays on screen.
+
+## Rendering quality
+
+`src/journey/Quality.ts` picks the 3D quality automatically, like a video player's "Auto": it starts from the device's hardware, lowers effects and resolution when frames arrive late, and raises them again when there is room. The level is remembered per browser under `hb-quality` in local storage.
+
+`npm run dev` reads the visitor count and profile stats from the live site (read-only, so local work never adds visits). The contact form is not connected locally.
+
 ## Link preview image
 
 `public/og-image.png` is a real 1200×630 screenshot of the hero, used by LinkedIn, WhatsApp and X link cards. After changing the hero, regenerate it:
