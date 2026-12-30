@@ -35,9 +35,9 @@
     </script>
     <!-- Launch screen: inline so it is the very first thing painted. Driven by src/boot.ts. -->
     <style>
-      #boot { --b-bg: #02040c; --b-glow: #13204a; --b-ink: #eaf2ff; --b-dim: #8d9bb8; --b-a: #8fe3ff; --b-b: #ffb35c; --b-line: rgba(160, 200, 255, .3);
+      #boot { --b-bg: #02040c; --b-glow: #13204a; --b-ink: #eaf2ff; --b-dim: #8d9bb8; --b-a: #8fe3ff; --b-b: #ffb35c; --b-halo: #a9c8ff; --b-line: rgba(160, 200, 255, .3);
         position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 42%, var(--b-glow), var(--b-bg) 62%); color: var(--b-ink); font-family: 'DM Mono', ui-monospace, monospace; will-change: opacity; }
-      html[data-theme='light'] #boot { --b-bg: #f3ebe1; --b-glow: #ffe2bd; --b-ink: #1d1a22; --b-dim: #6e6672; --b-a: #c2410c; --b-b: #2563eb; --b-line: rgba(70, 45, 20, .3); }
+      html[data-theme='light'] #boot { --b-bg: #f3ebe1; --b-glow: #ffe2bd; --b-ink: #1d1a22; --b-dim: #6e6672; --b-a: #c2410c; --b-b: #2563eb; --b-halo: #ff9a3c; --b-line: rgba(70, 45, 20, .3); }
       #boot .in { width: min(440px, 82vw); text-align: center; will-change: transform; }
       #boot svg { display: block; width: 100%; overflow: visible; }
       #boot .name { margin: 26px 0 0; font: 600 21px 'Space Grotesk', system-ui, sans-serif; letter-spacing: .3em; text-indent: .3em; }
@@ -48,7 +48,7 @@
       html[data-theme='light'] #boot .moon { display: none; }
       html[data-theme='light'] #boot .sun { display: block; }
       #boot .flame { transform-box: fill-box; transform-origin: right center; animation: boot-flame .22s ease-in-out infinite alternate; }
-      @keyframes boot-halo { 50% { transform: scale(1.25); opacity: .25; } }
+      @keyframes boot-halo { 50% { transform: scale(1.15); opacity: 1; } }
       @keyframes boot-flame { from { transform: scaleX(.7); } to { transform: scaleX(1.15); } }
       #boot.leaving { opacity: 0; pointer-events: none; transition: opacity .8s cubic-bezier(.4, 0, .2, 1) .08s; }
       #boot.leaving .in { transform: scale(1.12) translateY(-14px); transition: transform .9s cubic-bezier(.5, 0, .2, 1); }
@@ -60,21 +60,39 @@
       <div class="in" aria-hidden="true">
         <svg viewBox="0 0 400 130" fill="none">
           <defs>
-            <radialGradient id="be" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#8ed0ff" /><stop offset=".55" stop-color="#1f6fb5" /><stop offset="1" stop-color="#0c2f5c" /></radialGradient>
-            <radialGradient id="bm" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f3f5f9" /><stop offset="1" stop-color="#8b93a5" /></radialGradient>
-            <radialGradient id="bs" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fff0b8" /><stop offset=".6" stop-color="#ffab3d" /><stop offset="1" stop-color="#f0711a" /></radialGradient>
+            <radialGradient id="be" cx="34%" cy="28%" r="82%"><stop offset="0" stop-color="#7cc8f5" /><stop offset=".5" stop-color="#2a7cc4" /><stop offset="1" stop-color="#0e3468" /></radialGradient>
+            <radialGradient id="bm" cx="34%" cy="28%" r="82%"><stop offset="0" stop-color="#f6f8fb" /><stop offset=".6" stop-color="#c3cad6" /><stop offset="1" stop-color="#7f889b" /></radialGradient>
+            <radialGradient id="bs" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#ffe9a3" /><stop offset=".6" stop-color="#ffb347" /><stop offset="1" stop-color="#f47b20" /></radialGradient>
+            <radialGradient id="bd" cx="30%" cy="24%" r="88%"><stop offset=".55" stop-color="#04122b" stop-opacity="0" /><stop offset="1" stop-color="#04122b" stop-opacity=".55" /></radialGradient>
+            <linearGradient id="bh" x1="0" y1="-7" x2="0" y2="7" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" /><stop offset="1" stop-color="#c9d1de" /></linearGradient>
+            <linearGradient id="bf" x1="-26" y1="0" x2="-11" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff8a2a" stop-opacity="0" /><stop offset=".6" stop-color="#ffab45" /><stop offset="1" stop-color="#fff1c4" /></linearGradient>
+            <radialGradient id="bg"><stop offset=".45" stop-color="var(--b-halo)" stop-opacity=".55" /><stop offset="1" stop-color="var(--b-halo)" stop-opacity="0" /></radialGradient>
+            <clipPath id="bc"><circle r="20" /></clipPath>
           </defs>
           <path id="boot-path" d="M52 96C120 14 280 14 348 66" stroke="var(--b-line)" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round" />
           <path id="boot-done" d="M52 96C120 14 280 14 348 66" stroke="var(--b-a)" stroke-width="2" stroke-dasharray="0 999" stroke-linecap="round" />
-          <circle cx="38" cy="106" r="20" fill="url(#be)" />
-          <path d="M26 98c6-5 12-3 13 2s-5 5-4 10-8 1-10-4zM44 110c5-3 9-1 10 1-2 7-6 10-9 10-4-3-4-8-1-11z" fill="#4e9b5b" opacity=".85" />
-          <circle class="halo" cx="362" cy="72" r="24" fill="var(--b-b)" opacity=".16" />
-          <g class="moon"><circle cx="362" cy="72" r="15" fill="url(#bm)" /><circle cx="357" cy="68" r="3" fill="#7d8597" opacity=".5" /><circle cx="367" cy="77" r="4" fill="#7d8597" opacity=".4" /></g>
-          <circle class="sun" cx="362" cy="72" r="17" fill="url(#bs)" />
+          <g transform="translate(38 106)">
+            <circle r="23" fill="#5bb8f0" opacity=".16" />
+            <circle r="20" fill="url(#be)" />
+            <g clip-path="url(#bc)">
+              <path d="M-15-13C-10-18-3-18-1-15S-4-11-6-9-7-5-10-4-16-8-15-13ZM-9-1C-5-3-1-1 0 2S-3 7-4 11-7 15-8 10-12 3-9-1ZM6-12C10-16 18-12 20-6S17 2 14 1 11 6 9 9 5 5 5 1 2-3 3-6 4-10 6-12Z" fill="#58b06a" />
+              <circle r="20" fill="url(#bd)" />
+            </g>
+          </g>
+          <circle class="halo" cx="362" cy="72" r="32" fill="url(#bg)" opacity=".7" />
+          <g class="moon" transform="translate(362 72)">
+            <circle r="16" fill="url(#bm)" />
+            <g fill="#8a93a6" opacity=".55"><circle cx="-5" cy="-4" r="3.6" /><circle cx="5.5" cy="3.5" r="4.4" /><circle cx="-4" cy="7" r="2.2" /><circle cx="5" cy="-8" r="1.8" /></g>
+            <circle r="16" fill="url(#bd)" opacity=".7" />
+          </g>
+          <g class="sun" transform="translate(362 72)"><circle r="17" fill="url(#bs)" /></g>
           <g id="boot-ship" transform="translate(60 87) rotate(-48)">
-            <path class="flame" d="M-10-3L-23 0L-10 3Z" fill="#ffb35c" />
-            <path d="M-10-5L-15-10L-3-6ZM-10 5L-15 10L-3 6Z" fill="#e2483d" />
-            <path d="M14 0C8-7-4-7-11-4.5V4.5C-4 7 8 7 14 0Z" fill="#f4f6fa" stroke="var(--b-bg)" stroke-width=".8" /><circle cx="3" cy="0" r="2.6" fill="#3b9bd6" />
+            <path class="flame" d="M-11-3.2C-17-3.2-21-1.2-26 0C-21 1.2-17 3.2-11 3.2Z" fill="url(#bf)" />
+            <path d="M-2-6C-7-7-11-10-15-12C-14-8-13-5-11-3ZM-2 6C-7 7-11 10-15 12C-14 8-13 5-11 3Z" fill="#e2483d" />
+            <path d="M-11-3H-13V3H-11Z" fill="#3a4358" />
+            <path d="M18 0C12-6.5 2-8-11-4.5V4.5C2 8 12 6.5 18 0Z" fill="url(#bh)" />
+            <path d="M18 0C16-2.2 13.8-3.8 11.2-5V5C13.8 3.8 16 2.2 18 0Z" fill="#e2483d" />
+            <circle cx="4" r="2.9" fill="#1f6fb5" stroke="#8a93a6" stroke-width="1" /><path d="M-5.5-6V6" stroke="#e2483d" stroke-width="1.6" />
           </g>
         </svg>
         <p class="name">HARIVANSH B</p>

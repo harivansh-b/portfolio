@@ -209,14 +209,13 @@ export default function App() {
   /* Visitor counter: count once per browser session, otherwise just read. Hidden if the API is unavailable. */
   useEffect(() => {
     if (import.meta.env.DEV) {
-      // Vercel functions only run in production / `vercel dev`; `?mockVisits=1234` previews the counter locally.
+      // Local dev shows the live count (proxied, read-only so it is never inflated); `?mockVisits=1234` previews any number.
       const mock = Number(new URLSearchParams(location.search).get('mockVisits'))
-      if (mock > 0) setVisits(mock)
-      return
+      if (mock > 0) { setVisits(mock); return }
     }
     let counted = false
     try { counted = sessionStorage.getItem('hb-visited') === '1' } catch { /* storage unavailable */ }
-    fetch('/api/visits', { method: counted ? 'GET' : 'POST' })
+    fetch('/api/visits', { method: counted || import.meta.env.DEV ? 'GET' : 'POST' })
       .then(r => r.ok ? r.json() : Promise.reject())
       .then((d: { visits: number }) => {
         if (!Number.isFinite(d.visits) || d.visits <= 0) return
@@ -340,7 +339,7 @@ export default function App() {
                 <dl className="hero-stats hero-reveal">
                   <div><dt>CGPA</dt><dd>9.205</dd></div>
                   <div><dt>LeetCode</dt><dd>{profileStats.leetcode.value} <small>Guardian</small></dd></div>
-                  <div><dt>ICPC</dt><dd>Regionalist</dd></div>
+                  <div><dt>ICPC</dt><dd>3× <small>Regionalist</small></dd></div>
                   <div><dt>Codeforces</dt><dd>{profileStats.codeforces.value} <small>Specialist</small></dd></div>
                 </dl>
               </div>
@@ -511,7 +510,7 @@ export default function App() {
                 <h2 className="reveal">Honours and <i>awards.</i></h2>
                 <ol className="honours" data-stagger>
                   {achievements.map(a => (
-                    <li key={a.title}>
+                    <li key={a.short}>
                       <div><h3>{a.title}</h3><p>{a.event}</p></div>
                       {a.year && <span className="honour-year">{a.year}</span>}
                     </li>
@@ -534,11 +533,11 @@ export default function App() {
                 </div>
                 <form className="card form reveal" onSubmit={sendContact}>
                   <div className="form-row">
-                    <label>Name <span className="req">*</span><input {...field('name')} placeholder="Full name" required autoComplete="name" /></label>
+                    <label><span>Name <span className="req">*</span></span><input {...field('name')} placeholder="Full name" required autoComplete="name" /></label>
                     <label>Email<input {...field('email')} type="email" placeholder="you@example.com" autoComplete="email" /></label>
                   </div>
-                  <label>Phone <span className="opt">(optional)</span><input {...field('phone')} type="tel" placeholder="+91 …" autoComplete="tel" /></label>
-                  <label>Transmission <span className="req">*</span><textarea {...field('message')} placeholder="How can we build something great?" required /></label>
+                  <label><span>Phone <span className="opt">(optional)</span></span><input {...field('phone')} type="tel" placeholder="+91 …" autoComplete="tel" /></label>
+                  <label><span>Transmission <span className="req">*</span></span><textarea {...field('message')} placeholder="How can we build something great?" required /></label>
                   <button type="submit" className="btn primary" disabled={contactState === 'sending'}>{contactState === 'sending' ? 'Transmitting…' : 'Send transmission'} <ArrowUpRight size={16} /></button>
                   <p className={'form-status ' + contactState} role="status">
                     {contactState === 'sent' && 'Transmission received. Thank you!'}

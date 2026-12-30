@@ -223,7 +223,8 @@ export const education: Education[] = [
 
 /* Ordered by significance. `short` labels the 3D beacon for each award. */
 export const achievements = [
-  { title: 'ICPC Regionalist', event: 'ICPC Asia Chennai and Amritapuri Regional Contests', year: '2025', short: 'ICPC Regionalist' },
+  { title: 'ICPC Regionalist', event: 'ICPC Asia Chennai Regional Contest', year: '2026', short: 'ICPC 2026' },
+  { title: 'ICPC Regionalist', event: 'ICPC Asia Chennai and Amritapuri Regional Contests', year: '2025', short: 'ICPC 2025' },
   { title: 'Semi-Finalist', event: 'Flipkart GRiD 8.0 · Qualified for Round 3', year: '2026', short: 'Flipkart GRiD' },
   { title: 'Departmental Gold Medalist', event: 'Department of CSE, SSN College of Engineering · Semesters 3, 4 and 5', year: '', short: 'Gold Medalist' },
   { title: 'Regional Finalist', event: 'SAP Hackfest', year: '2025', short: 'SAP Hackfest' },
