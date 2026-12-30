@@ -533,11 +533,11 @@ export default function App() {
                 </div>
                 <form className="card form reveal" onSubmit={sendContact}>
                   <div className="form-row">
-                    <label>Name <span className="req">*</span><input {...field('name')} placeholder="Full name" required autoComplete="name" /></label>
+                    <label><span>Name <span className="req">*</span></span><input {...field('name')} placeholder="Full name" required autoComplete="name" /></label>
                     <label>Email<input {...field('email')} type="email" placeholder="you@example.com" autoComplete="email" /></label>
                   </div>
-                  <label>Phone <span className="opt">(optional)</span><input {...field('phone')} type="tel" placeholder="+91 …" autoComplete="tel" /></label>
-                  <label>Transmission <span className="req">*</span><textarea {...field('message')} placeholder="How can we build something great?" required /></label>
+                  <label><span>Phone <span className="opt">(optional)</span></span><input {...field('phone')} type="tel" placeholder="+91 …" autoComplete="tel" /></label>
+                  <label><span>Transmission <span className="req">*</span></span><textarea {...field('message')} placeholder="How can we build something great?" required /></label>
                   <button type="submit" className="btn primary" disabled={contactState === 'sending'}>{contactState === 'sending' ? 'Transmitting…' : 'Send transmission'} <ArrowUpRight size={16} /></button>
                   <p className={'form-status ' + contactState} role="status">
                     {contactState === 'sent' && 'Transmission received. Thank you!'}

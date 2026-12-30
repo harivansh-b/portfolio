@@ -65,9 +65,9 @@ export default function SpaceCursor({ light }: { light: boolean }) {
       }
       ctx.globalCompositeOperation = 'source-over'
       if (motes.length) raf = requestAnimationFrame(frame)
-      else running = false
+      else { running = false; canvas.style.visibility = 'hidden' } // nothing for the compositor to blend while idle
     }
-    const wake = () => { if (!running) { running = true; prev = performance.now(); raf = requestAnimationFrame(frame) } }
+    const wake = () => { if (!running) { running = true; canvas.style.visibility = 'visible'; prev = performance.now(); raf = requestAnimationFrame(frame) } }
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return

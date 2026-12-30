@@ -203,7 +203,7 @@ h2 i, .hero-role i { font-family: var(--serif); font-weight: 400; font-style: it
 /* ── hero ───────────────────────────────────────── */
 .hero { align-items: flex-end; padding-bottom: 16vh; }
 .hero-copy { width: min(780px, 58vw); }
-.hero-title { font-size: clamp(40px, 8.2vw, 136px); white-space: nowrap; line-height: .82; letter-spacing: -.07em; font-weight: 600; margin-bottom: 26px; text-shadow: 0 10px 40px color-mix(in srgb, var(--bg) 60%, transparent); }
+.hero-title { font-size: clamp(40px, 8.2vw, 136px); white-space: nowrap; line-height: .82; letter-spacing: -.07em; font-weight: 600; margin-bottom: 26px; }
 .hero-title .line { display: block; overflow: hidden; padding-bottom: .06em; white-space: nowrap; }
 .hero-title .char { display: inline-block; }
 .hero-title .char.accent { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: -.02em; }
